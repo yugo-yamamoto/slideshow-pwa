@@ -135,9 +135,29 @@ async function idbOp(mode, fn) {
   } finally { db.close(); }
 }
 const idbAdd = (rec) => idbOp('readwrite', (s) => s.add(rec));
+const idbPut = (rec) => idbOp('readwrite', (s) => s.put(rec));
 const idbDelete = (id) => idbOp('readwrite', (s) => s.delete(id));
 const idbClear = () => idbOp('readwrite', (s) => s.clear());
 const idbAll = () => idbOp('readonly', (s) => s.getAll());
+
+// サムネイルは原寸を縮小表示すると再表示のたびに原寸デコードが走るため、
+// 長辺320pxのJPEGを生成してIndexedDBに一緒に保存し、それを表示する。
+async function makeThumb(blob) {
+  try {
+    const bmp = await createImageBitmap(blob);
+    const scale = Math.min(1, 320 / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * scale));
+    const h = Math.max(1, Math.round(bmp.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+  } catch (_) {
+    return null;
+  }
+}
 
 async function restoreSelection() {
   try {
@@ -149,9 +169,24 @@ async function restoreSelection() {
     records.sort((a, b) => a.id - b.id);
     for (const rec of records) {
       const file = new File([rec.blob], rec.name, { type: rec.type, lastModified: rec.lastModified });
-      selectedFiles.push({ id: rec.id, file, thumbUrl: URL.createObjectURL(file) });
+      selectedFiles.push({ id: rec.id, file, thumbUrl: URL.createObjectURL(rec.thumb || file) });
     }
     log(`IndexedDBから復元: ${records.length}枚`);
+    renderSelection();
+    // サムネイル未保存の既存写真は一度だけ生成して保存し、表示も差し替える
+    for (let i = 0; i < records.length; i++) {
+      const rec = records[i];
+      if (rec.thumb) continue;
+      const thumb = await makeThumb(rec.blob);
+      if (!thumb) continue;
+      try { await idbPut({ ...rec, thumb }); } catch (_) { /* 保存失敗でも表示は差し替える */ }
+      const entry = selectedFiles.find((s) => s.id === rec.id);
+      if (entry) {
+        URL.revokeObjectURL(entry.thumbUrl);
+        entry.thumbUrl = URL.createObjectURL(thumb);
+        renderSelection();
+      }
+    }
   } catch (err) {
     log('IndexedDB復元失敗: ' + err.message);
   }
@@ -205,11 +240,12 @@ filesEl.addEventListener('change', async () => {
     const dup = selectedFiles.some((s) =>
       s.file.name === f.name && s.file.size === f.size && s.file.lastModified === f.lastModified);
     if (!dup) {
-      const entry = { id: null, file: f, thumbUrl: URL.createObjectURL(f) };
+      const thumb = await makeThumb(f);
+      const entry = { id: null, file: f, thumbUrl: URL.createObjectURL(thumb || f) };
       selectedFiles.push(entry);
       renderSelection();
       try {
-        entry.id = await idbAdd({ name: f.name, type: f.type, size: f.size, lastModified: f.lastModified, blob: f });
+        entry.id = await idbAdd({ name: f.name, type: f.type, size: f.size, lastModified: f.lastModified, blob: f, thumb });
         log('IndexedDBに保存: ' + f.name);
       } catch (err) {
         log('IndexedDB保存失敗（容量不足の可能性）: ' + err.message);
