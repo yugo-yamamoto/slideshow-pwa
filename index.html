@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=143">
+<link rel="stylesheet" href="style.css?v=150">
 </head>
 <body>
 <section id="picker">
@@ -16,8 +16,12 @@
   <p>写真を選んで再生開始を押してください。</p>
   <p id="selected-count">保存した写真を読み込み中…</p>
   <div id="thumbs"></div>
-  <label class="pick-button" id="pick-label" for="files">写真を選ぶ</label>
+  <div class="picker-buttons">
+    <label class="pick-button" id="pick-label" for="files">写真を選ぶ</label>
+    <label class="pick-button folder-button" for="folder">フォルダを選ぶ</label>
+  </div>
   <input id="files" type="file" accept="image/*" multiple hidden>
+  <input id="folder" type="file" webkitdirectory hidden>
   <div class="picker-buttons">
     <button id="start" type="button" disabled>再生開始</button>
     <button id="clear" type="button" hidden>クリア</button>
@@ -49,6 +53,6 @@
     </span>
   </div>
 </section>
-<script src="app.js?v=143"></script>
+<script src="app.js?v=150"></script>
 </body>
 </html>
