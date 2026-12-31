@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>スライドショー</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="picker">
+  <h1>スライドショー</h1>
+  <p>写真を選ぶと全面表示でスライドショーを始めます。<br>写真は切り取らず全部表示し、余白は黒になります。<br>1枚ずつしか選べない場合は、追加してから再生開始してください。</p>
+  <p id="selected-count">保存した写真を読み込み中…</p>
+  <div id="thumbs"></div>
+  <label class="pick-button" id="pick-label" for="files">写真を選ぶ</label>
+  <input id="files" type="file" accept="image/*" multiple hidden>
+  <div class="picker-buttons">
+    <button id="start" type="button" disabled>再生開始</button>
+    <button id="clear" type="button" hidden>クリア</button>
+  </div>
+  <div class="interval">切替間隔:
+    <button type="button" data-interval="2000">2秒</button>
+    <button type="button" data-interval="4000" class="active">4秒</button>
+    <button type="button" data-interval="6000">6秒</button>
+    <button type="button" data-interval="10000">10秒</button>
+  </div>
+  <button id="install" type="button" hidden>ホーム画面にインストール</button>
+  <p class="note">スライドショー中は画面がスリープしないようにします（Wake Lock対応ブラウザ）。</p>
+    <pre id="log"></pre>
+  </div>
+</section>
+
+<section id="stage" hidden>
+  <img id="photo" alt="">
+  <button id="back" type="button">← 戻る</button>
+  <div id="hud">
+    <span id="counter"></span>
+    <span id="wakelock-status"></span>
+    <span class="hud-buttons">
+      <button id="prev" type="button" aria-label="前の写真">‹</button>
+      <button id="playpause" type="button" aria-label="一時停止">⏸</button>
+      <button id="next" type="button" aria-label="次の写真">›</button>
+      <button id="fullscreen" type="button" aria-label="全画面">⛶</button>
+    </span>
+  </div>
+</section>
+<script src="app.js"></script>
+</body>
+</html>
