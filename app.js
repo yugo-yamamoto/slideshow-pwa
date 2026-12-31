@@ -1,3 +1,4 @@
+const APP_VERSION = '1.2.0';
 let intervalMs = 4000;
 
 const pickerEl = document.getElementById('picker');
@@ -390,6 +391,24 @@ installBtn.addEventListener('click', async () => {
   installBtn.hidden = true;
 });
 
+document.getElementById('version').textContent = 'バージョン ' + APP_VERSION;
+document.getElementById('update-reload').addEventListener('click', () => location.reload());
+
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch((err) => console.warn('SW failed:', err));
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = () => { document.getElementById('update-banner').hidden = false; };
+    // 起動時と画面復帰時に新版チェック
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    });
+    reg.addEventListener('updatefound', () => {
+      const worker = reg.installing;
+      if (!worker) return;
+      worker.addEventListener('statechange', () => {
+        // 既存版が動いている状態で新版が入ったら更新通知（初回インストールでは出さない）
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdate();
+      });
+    });
+  }).catch((err) => console.warn('SW failed:', err));
 }
