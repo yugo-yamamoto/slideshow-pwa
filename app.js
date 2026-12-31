@@ -1,4 +1,4 @@
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 let intervalMs = 4000;
 
 const pickerEl = document.getElementById('picker');
@@ -395,7 +395,9 @@ document.getElementById('version').textContent = 'バージョン ' + APP_VERSIO
 document.getElementById('update-reload').addEventListener('click', () => location.reload());
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then((reg) => {
+  // updateViaCache:'none' で sw.js の更新チェックがHTTPキャッシュ
+  // (GitHub Pagesはmax-age=600) に阻まれないようにする
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     const showUpdate = () => { document.getElementById('update-banner').hidden = false; };
     // 起動時と画面復帰時に新版チェック
     reg.update().catch(() => {});
