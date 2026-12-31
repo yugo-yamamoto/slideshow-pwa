@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 let intervalMs = 4000;
 
 const pickerEl = document.getElementById('picker');
@@ -11,10 +11,7 @@ const playPauseBtn = document.getElementById('playpause');
 const wakeStatusEl = document.getElementById('wakelock-status');
 const installBtn = document.getElementById('install');
 
-let selectedFiles = []; // {file, thumbUrl}
-
-const log = () => {};
-const dumpState = () => {};
+let selectedFiles = []; // {id, file, thumbUrl}
 
 let urls = [];
 let index = 0;
@@ -31,7 +28,6 @@ async function acquireWakeLock() {
   }
   try {
     wakeLock = await navigator.wakeLock.request('screen');
-    log('wakeLock: 取得成功');
     wakeStatusEl.textContent = 'スリープ防止: ON';
     wakeLock.addEventListener('release', () => {
       wakeLock = null;
@@ -39,9 +35,8 @@ async function acquireWakeLock() {
         wakeStatusEl.textContent = 'スリープ防止: OFF';
       }
     });
-  } catch (err) {
+  } catch (_) {
     wakeStatusEl.textContent = 'スリープ防止: 取得失敗';
-    log('wakeLock: 取得失敗 ' + err.message);
   }
 }
 
@@ -55,7 +50,6 @@ async function releaseWakeLock() {
 
 // Wake Lockはタブが隠れると自動解除されるので、戻ってきたら取り直す
 document.addEventListener('visibilitychange', () => {
-  log('visibility: ' + document.visibilityState);
   if (playing && document.visibilityState === 'visible' && !wakeLock) {
     acquireWakeLock();
   }
@@ -93,8 +87,7 @@ function setPlaying(value) {
 }
 
 function startSlideshow() {
-  log(`startSlideshow: selected=${selectedFiles.length}`);
-  if (!selectedFiles.length) { log('startSlideshow: 写真なしで中止'); return; }
+  if (!selectedFiles.length) return;
   urls.forEach((u) => URL.revokeObjectURL(u));
   urls = selectedFiles.map((s) => URL.createObjectURL(s.file));
   try { history.pushState({ slideshow: true }, ''); } catch (_) {}
@@ -106,7 +99,6 @@ function startSlideshow() {
   // 自動では全画面化しない: WebViewでは全画面化に成功すると
   // visibility=hidden になり Wake Lock が外れてスリープ防止が効かなくなる。
   // 全画面はHUDのボタンで手動のみ。
-  dumpState('再生開始後');
 }
 
 
@@ -163,8 +155,7 @@ async function makeThumb(blob) {
 async function restoreSelection() {
   try {
     if (navigator.storage && navigator.storage.persist) {
-      const persisted = await navigator.storage.persist();
-      log('storage.persist: ' + persisted);
+      await navigator.storage.persist();
     }
     const records = (await idbAll()) || [];
     records.sort((a, b) => a.id - b.id);
@@ -172,7 +163,6 @@ async function restoreSelection() {
       const file = new File([rec.blob], rec.name, { type: rec.type, lastModified: rec.lastModified });
       selectedFiles.push({ id: rec.id, file, thumbUrl: URL.createObjectURL(rec.thumb || file) });
     }
-    log(`IndexedDBから復元: ${records.length}枚`);
     renderSelection();
     // サムネイル未保存の既存写真は一度だけ生成して保存し、表示も差し替える
     for (let i = 0; i < records.length; i++) {
@@ -188,8 +178,8 @@ async function restoreSelection() {
         renderSelection();
       }
     }
-  } catch (err) {
-    log('IndexedDB復元失敗: ' + err.message);
+  } catch (_) {
+    // IndexedDBが使えない環境では保存なしで動作する
   }
   renderSelection();
 }
@@ -221,8 +211,8 @@ function renderSelection() {
       selectedFiles.splice(i, 1);
       renderSelection();
       if (s.id != null) {
-        try { await idbDelete(s.id); log('IndexedDBから削除: ' + s.file.name); }
-        catch (err) { log('IndexedDB削除失敗: ' + err.message); }
+        try { await idbDelete(s.id); }
+        catch (_) { /* 削除失敗時は次回起動時に復元される */ }
       }
     });
     div.append(img, btn);
@@ -231,12 +221,10 @@ function renderSelection() {
 }
 
 filesEl.addEventListener('change', async () => {
-  log(`files change: ${filesEl.files.length}件`);
   await restorePromise;
   const files = [...filesEl.files].filter((f) => f.type.startsWith('image/'));
   filesEl.value = '';
   if (!files.length) return;
-  const wasEmpty = selectedFiles.length === 0;
   for (const f of files) {
     const dup = selectedFiles.some((s) =>
       s.file.name === f.name && s.file.size === f.size && s.file.lastModified === f.lastModified);
@@ -247,36 +235,30 @@ filesEl.addEventListener('change', async () => {
       renderSelection();
       try {
         entry.id = await idbAdd({ name: f.name, type: f.type, size: f.size, lastModified: f.lastModified, blob: f, thumb });
-        log('IndexedDBに保存: ' + f.name);
-      } catch (err) {
-        log('IndexedDB保存失敗（容量不足の可能性）: ' + err.message);
+      } catch (_) {
+        // 保存失敗（容量不足等）でも今回の再生はできる
       }
     }
   }
   renderSelection();
-  // 複数選択できた場合はそのまま再生開始。1枚だけ返ってきた環境では
-  // 追加選択できるよう選択画面に留まる。
-  if (wasEmpty && files.length >= 2) startSlideshow();
+  startSlideshow();
 });
 
-startBtn.addEventListener('click', async () => { log('再生開始ボタン'); await restorePromise; startSlideshow(); });
+startBtn.addEventListener('click', async () => { await restorePromise; startSlideshow(); });
 clearBtn.addEventListener('click', async () => {
   await restorePromise;
   selectedFiles.forEach((s) => URL.revokeObjectURL(s.thumbUrl));
   selectedFiles = [];
   renderSelection();
-  try { await idbClear(); log('IndexedDBをクリア'); }
-  catch (err) { log('IndexedDBクリア失敗: ' + err.message); }
+  try { await idbClear(); }
+  catch (_) { /* クリア失敗時は次回起動時に復元される */ }
 });
 const restorePromise = restoreSelection();
-log('起動: ' + navigator.userAgent);
-dumpState('起動時');
 
 document.querySelectorAll('[data-interval]').forEach((btn) => {
   btn.addEventListener('click', () => {
     intervalMs = Number(btn.dataset.interval);
     document.querySelectorAll('[data-interval]').forEach((b) => b.classList.toggle('active', b === btn));
-    schedule();
   });
 });
 
@@ -307,19 +289,13 @@ playPauseBtn.addEventListener('click', () => { setPlaying(!playing); showHud(); 
 const fullscreenBtn = document.getElementById('fullscreen');
 if (!document.fullscreenEnabled || !stageEl.requestFullscreen) {
   fullscreenBtn.hidden = true;
-  log('fullscreen: 非対応のためボタン非表示');
 }
 fullscreenBtn.addEventListener('click', (e) => {
   e.stopPropagation();
-  log('全画面ボタン');
   if (document.fullscreenElement) {
-    document.exitFullscreen()
-      .then(() => log('fullscreen: 解除成功'))
-      .catch((err) => log('fullscreen: 解除失敗 ' + err.message));
+    document.exitFullscreen().catch(() => {});
   } else {
-    stageEl.requestFullscreen()
-      .then(() => log('fullscreen: 成功'))
-      .catch((err) => log('fullscreen: 失敗 ' + err.message));
+    stageEl.requestFullscreen().catch(() => {});
   }
   showHud();
 });
@@ -327,20 +303,14 @@ document.addEventListener('fullscreenchange', () => {
   if (playing && document.visibilityState === 'visible' && !wakeLock) acquireWakeLock();
 });
 
-let suppressPop = false;
 function backToPicker() {
-  log('backToPicker: 開始');
   setPlaying(false);
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   stageEl.hidden = true;
   pickerEl.hidden = false;
   renderSelection();
-  log('backToPicker: 完了');
-  setTimeout(() => dumpState('戻った直後'), 300);
 }
 addEventListener('popstate', () => {
-  log(`popstate: suppress=${suppressPop} stage.hidden=${stageEl.hidden}`);
-  if (suppressPop) { suppressPop = false; return; }
   if (!stageEl.hidden) backToPicker();
 });
 
