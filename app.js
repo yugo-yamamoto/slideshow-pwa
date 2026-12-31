@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.4.3';
 let intervalMs = 4000;
 
 const pickerEl = document.getElementById('picker');
@@ -241,7 +241,6 @@ filesEl.addEventListener('change', async () => {
     }
   }
   renderSelection();
-  startSlideshow();
 });
 
 startBtn.addEventListener('click', async () => { await restorePromise; startSlideshow(); });
