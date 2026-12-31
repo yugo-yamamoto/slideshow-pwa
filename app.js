@@ -1,4 +1,4 @@
-const APP_VERSION = '1.3.3';
+const APP_VERSION = '1.4.0';
 let intervalMs = 4000;
 
 const pickerEl = document.getElementById('picker');
