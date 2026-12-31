@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#000000">
 <title>スライドショー</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,7 +30,10 @@
   </div>
   <button id="install" type="button" hidden>ホーム画面にインストール</button>
   <p class="note">スライドショー中は画面がスリープしないようにします（Wake Lock対応ブラウザ）。</p>
-    <pre id="log"></pre>
+  <p id="version" class="note"></p>
+  <div id="update-banner" hidden>
+    <span>新しいバージョンがあります</span>
+    <button id="update-reload" type="button">再読み込み</button>
   </div>
 </section>
 
