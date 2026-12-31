@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 let intervalMs = 4000;
 
 const pickerEl = document.getElementById('picker');
@@ -338,15 +338,6 @@ function backToPicker() {
   log('backToPicker: 完了');
   setTimeout(() => dumpState('戻った直後'), 300);
 }
-document.getElementById('back').addEventListener('click', (e) => {
-  e.stopPropagation();
-  log('戻るボタン');
-  backToPicker();
-  if (history.state && history.state.slideshow) {
-    suppressPop = true;
-    history.back();
-  }
-});
 addEventListener('popstate', () => {
   log(`popstate: suppress=${suppressPop} stage.hidden=${stageEl.hidden}`);
   if (suppressPop) { suppressPop = false; return; }
