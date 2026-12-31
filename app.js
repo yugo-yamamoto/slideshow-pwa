@@ -1,4 +1,4 @@
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.5.0';
 let intervalMs = 4000;
 
 const pickerEl = document.getElementById('picker');
@@ -220,10 +220,11 @@ function renderSelection() {
   });
 }
 
-filesEl.addEventListener('change', async () => {
+async function addFiles(fileList) {
   await restorePromise;
-  const files = [...filesEl.files].filter((f) => f.type.startsWith('image/'));
-  filesEl.value = '';
+  const files = [...fileList]
+    .filter((f) => f.type.startsWith('image/'))
+    .sort((x, y) => (x.webkitRelativePath || x.name).localeCompare(y.webkitRelativePath || y.name, 'ja', { numeric: true }));
   if (!files.length) return;
   for (const f of files) {
     const dup = selectedFiles.some((s) =>
@@ -241,7 +242,11 @@ filesEl.addEventListener('change', async () => {
     }
   }
   renderSelection();
-});
+}
+
+filesEl.addEventListener('change', () => { const f = [...filesEl.files]; filesEl.value = ''; addFiles(f); });
+const folderEl = document.getElementById('folder');
+folderEl.addEventListener('change', () => { const f = [...folderEl.files]; folderEl.value = ''; addFiles(f); });
 
 startBtn.addEventListener('click', async () => { await restorePromise; startSlideshow(); });
 clearBtn.addEventListener('click', async () => {
