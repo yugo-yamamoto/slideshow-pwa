@@ -3,6 +3,7 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 #picker { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
 #picker h1 { margin: 0; font-size: 28px; }
 #picker p { margin: 0; line-height: 1.7; color: #ddd; max-width: 100%; overflow-wrap: anywhere; }
+.folder-button { background: #444 !important; }
 .pick-button, #install { font-size: 18px; padding: 14px 36px; border: 0; border-radius: 999px; background: #1a73e8; color: #fff; cursor: pointer; }
 #install { background: #333; font-size: 15px; padding: 10px 24px; }
 .note { font-size: 13px; color: #999 !important; }
