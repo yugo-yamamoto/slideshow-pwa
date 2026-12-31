@@ -1,4 +1,4 @@
-const CACHE = 'slideshow-pwa-v2';
+const CACHE = 'slideshow-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
