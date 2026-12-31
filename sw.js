@@ -1,4 +1,4 @@
-const CACHE = 'slideshow-pwa-v4';
+const CACHE = 'slideshow-pwa-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -22,8 +22,20 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// ネットワーク優先: オンライン時は常に最新版を使い、キャッシュは
+// オフライン時のフォールバックにだけ使う。キャッシュ優先だと
+// 古い版に固定されて更新が届かなくなるため。
 self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
+    fetch(e.request)
+      .then((res) => {
+        if (res.ok && new URL(e.request.url).origin === self.location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });
